@@ -163,6 +163,19 @@
         {% include "page_source.html" %}
         {% if page %}{{ page.content }}{% endif %}
         <footer class="footer">
+          {% if page and config.theme.show_page_navigation and page.meta.get("show_page_navigation", true)
+                and (page.previous_page or page.next_page) %}
+            <nav class="page-navigation" aria-label="Page navigation">
+              {% for target, relation, direction in [(page.previous_page, "prev", "Previous"), (page.next_page, "next", "Next")] %}
+                {% if target %}
+                  <a rel="{{ relation }}" href="{{ target.url | url | e }}">
+                    <span>{{ direction }}</span>
+                    {{ target.title | e }}
+                  </a>
+                {% endif %}
+              {% endfor %}
+            </nav>
+          {% endif %}
           {% if site_navigation and site_navigation.get("show_footer", true) and site_navigation.get("catalog") %}
             <nav class="package-footer" aria-label="Related sites">
               <span class="package-footer__label">{{ site_navigation.get("footer_label", "Related sites") | upper }}</span>
