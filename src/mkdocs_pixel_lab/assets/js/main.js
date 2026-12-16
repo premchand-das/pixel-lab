@@ -346,6 +346,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const updateHeadingFragment = () => {
     trackingFrame = undefined;
+    // Keep explicit footnote and return links intact during anchor scrolling.
+    if (window.location.hash && document.querySelector(".footnote li:target, sup:target > .footnote-ref")) return;
     const headerHeight = document.querySelector(".header")?.getBoundingClientRect().height ?? 0;
     const tabsHeight = document.querySelector(".tabs")?.getBoundingClientRect().height ?? 0;
     const offset = headerHeight + tabsHeight + 24;

@@ -74,6 +74,14 @@ Pymdown Extensions, and Pygments.
 Starting a new project? Follow [Get started](https://trained-by-humans.github.io/pixel-lab/getting-started/) for
 environment setup, a new site, and enabling Markdown extensions.
 
+## Markdown extensions
+
+See [Text and lists](https://trained-by-humans.github.io/pixel-lab/components/text/#optional-extensions)
+for footnotes, definition lists, and task checkboxes, and
+[Inline highlighting](https://trained-by-humans.github.io/pixel-lab/components/code-blocks/#inline-highlighting)
+for short code samples. The [self-hosted math recipe](https://trained-by-humans.github.io/pixel-lab/components/text/#math)
+uses Arithmatex and an optional local KaTeX runtime.
+
 ## Documentation
 
 - [Theme setup](https://trained-by-humans.github.io/pixel-lab/setup/): colors, fonts, icons, branding, navigation, search, repository links, and analytics.
