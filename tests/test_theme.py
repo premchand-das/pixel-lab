@@ -696,6 +696,51 @@ def test_large_tab_groups(browser, site_url: str, width: int, javascript: bool) 
         page.close()
 
 
+@pytest.mark.parametrize("quote", ["'", '"'])
+def test_quoted_tab_groups(browser, tmp_path, quote):
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "index.md").write_text(f"""
+<div class="tabbed-set tabbed-alternate" data-tabs={quote}1:2{quote}>
+<input checked type="radio" name="tabs" id="one">
+<input type="radio" name="tabs" id="two">
+<div class="tabbed-labels"><label for="one">One</label><label for="two">Two</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">First</div>
+<div class="tabbed-block">Second</div>
+</div>
+</div>
+""")
+    site = tmp_path / "site"
+    build(load_config(config_file=str(FIXTURE / "mkdocs.yml"), strict=True,
+                      nav=["index.md"], docs_dir=str(docs), site_dir=str(site)))
+    page = browser.new_page(java_script_enabled=False)
+    try:
+        page.goto((site / "index.html").as_uri())
+        panels = page.locator(".tabbed-block:visible")
+        assert panels.all_text_contents() == ["First"]
+        page.get_by_text("Two", exact=True).click()
+        expect(panels).to_have_text(["Second"])
+    finally:
+        page.close()
+
+
+def test_ignore_unrelated_and_invalid_tab_counts(tmp_path):
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "index.md").write_text("""
+<div data-tabs="widget:1e309">Unrelated widget</div>
+<div data-tabs="1:1"><input type="text"></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:1e309"></div>
+""")
+    site = tmp_path / "site"
+    build(load_config(config_file=str(FIXTURE / "mkdocs.yml"), strict=True,
+                      nav=["index.md"], docs_dir=str(docs), site_dir=str(site)))
+    html = (site / "index.html").read_text(encoding="utf-8")
+    assert 'data-tabs="widget:1e309"' in html
+    assert 'id="pixel-lab-tabs"' not in html
+
+
 def test_tabs_keep_padded_fallback_without_javascript(browser, site_url: str) -> None:
     context = browser.new_context(java_script_enabled=False)
     try:

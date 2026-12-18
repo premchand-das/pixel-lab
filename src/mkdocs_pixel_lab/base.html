@@ -74,10 +74,17 @@
        the rules for the largest group, including groups inside panels. #}
     {% set tabs = namespace(max_count=0) %}
     {% if page and page.content %}
-      {% for group in page.content.split(' data-tabs="')[1:] %}
-        {% set count = group.split('"', 1)[0].partition(':')[2] | int %}
-        {% if tabs.max_count < count <= group.count('<input ') %}
-          {% set tabs.max_count = count %}
+      {% for group in page.content.split('<div ')[1:] %}
+        {% set tag = ' ' ~ group.partition('>')[0].replace("'", '"') %}
+        {% set classes = tag.partition(' class="')[2].partition('"')[0].split() %}
+        {% if 'tabbed-set' in classes and 'tabbed-alternate' in classes %}
+          {% set number, _, count = tag.partition(' data-tabs="')[2].partition('"')[0].partition(':') %}
+          {% set inputs = group.count('<input ') %}
+          {% if number.isdecimal() and count.isdecimal() and count | length <= inputs | string | length %}
+            {% if tabs.max_count < count | int <= inputs %}
+              {% set tabs.max_count = count | int %}
+            {% endif %}
+          {% endif %}
         {% endif %}
       {% endfor %}
     {% endif %}
