@@ -121,6 +121,29 @@ def icon_only_repo_site_url(icon_only_repo_site_dir):
     yield from serve_site(icon_only_repo_site_dir)
 
 
+@pytest.mark.parametrize("label, expected", [
+    (None, "Setup & use <b>"),
+    ("Setup &amp; use <b>", "Setup &amp; use <b>"),
+])
+def test_footer_title_escaping(tmp_path, label, expected):
+    from html import unescape
+
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "index.md").write_text("# Home")
+    (docs / "setup.md").write_text("# Setup & use &lt;b&gt;")
+    target = {"Setup & use <b>": ["setup.md"]} if label is None else {label: "setup.md"}
+    site = tmp_path / "site"
+    config = load_config(config_file=str(FIXTURE / "mkdocs.yml"), strict=True,
+                         nav=["index.md", target], docs_dir=str(docs), site_dir=str(site))
+    config.theme["show_page_navigation"] = True
+    build(config)
+    html = (site / "index.html").read_text(encoding="utf-8")
+    title = html.split('class="page-navigation"', 1)[1].split("</span>", 1)[1].split("</a>", 1)[0]
+    assert "<b>" not in title
+    assert unescape(title.strip()) == expected
+
+
 def build_footer_site(root, *, enabled=True, single=False):
     """Build a nested reading order under /manual/ with independent footer controls."""
     docs = root / "docs"
@@ -171,7 +194,7 @@ def test_footer_page_navigation_without_javascript(browser, footer_site_url, wid
         page.goto(base)
         nav = page.get_by_role("navigation", name="Page navigation")
         expect(nav.get_by_role("link")).to_have_count(1)
-        nav.get_by_role("link", name="Next Setup & use").click()
+        nav.get_by_role("link", name="Next Guide / Setup & use").click()
         expect(page).to_have_url(base + "guide/start/")
 
         previous = nav.get_by_role("link", name="Previous Home")
@@ -198,7 +221,7 @@ def test_footer_page_navigation_without_javascript(browser, footer_site_url, wid
 
         page.goto(base + "end/")
         expect(nav.get_by_role("link")).to_have_count(1)
-        nav.get_by_role("link", name="Previous Configuration for advanced installations").click()
+        nav.get_by_role("link", name="Previous Guide / Configuration for advanced installations").click()
         expect(page).to_have_url(base + "guide/options/")
     finally:
         page.close()
