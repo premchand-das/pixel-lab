@@ -371,7 +371,7 @@ def test_markdown_extensions(browser, extension_site, width, javascript):
         expect(page.locator(".admonition dd")).to_contain_text("coordinates")
 
         code = page.locator(".admonition code.highlight").first
-        expect(code).to_have_css("font-family", '"IBM Plex Mono", monospace')
+        expect(code).to_have_css("font-family", re.compile(r'^"?IBM Plex Mono"?, monospace$'))
         for element, prop, variable in (
             (code, "background-color", "--code"), (code, "color", "--code-text"),
             (code.locator(".k"), "color", "--code-keyword"),
@@ -414,6 +414,46 @@ def test_markdown_extensions(browser, extension_site, width, javascript):
             assert page.url.endswith("#" + fragment)
     finally:
         page.close()
+
+
+def test_equation_keyboard_access(page, site_url):
+    page.goto(f"{site_url}/guide/extensions/")
+    display = page.locator("div.arithmatex")
+    display.evaluate("""el => {
+        el.innerHTML = '<span style="display:block;width:2000px;height:20px">Equation</span>';
+        el.before(document.createElement("button"));
+    }""")
+    assert display.evaluate("el => el.scrollWidth > el.clientWidth")
+    expect(display).to_have_attribute("tabindex", "0")
+    expect(display).to_have_role("region")
+    expect(display).to_have_accessible_name("Scrollable equation")
+    display.evaluate("el => el.previousElementSibling.focus()")
+    page.keyboard.press("Tab")
+    expect(display).to_be_focused()
+    page.keyboard.press("ArrowRight")
+    page.wait_for_function("document.querySelector('div.arithmatex').scrollLeft > 0")
+    display.evaluate("el => el.firstChild.style.width = '10px'")
+    expect(display).not_to_have_attribute("tabindex", "0")
+    expect(display).not_to_have_attribute("role", "region")
+
+
+def test_footnote_history_and_scroll(page, site_url):
+    page.set_viewport_size({"width": 390, "height": 480})
+    page.goto(f"{site_url}/guide/extensions/")
+    page.evaluate("document.documentElement.style.scrollBehavior = 'auto'")
+    for index, ref in enumerate(("fnref:grid", "fnref2:grid")):
+        page.locator(".footnote-ref").nth(index).click()
+        expect(page).to_have_url(re.compile("#fn:grid$"))
+        page.locator(".footnote-backref").nth(index).click()
+        expect(page).to_have_url(re.compile(f"#{ref}$"))
+        page.go_back()
+        expect(page).to_have_url(re.compile("#fn:grid$"))
+        page.go_forward()
+        expect(page).to_have_url(re.compile(f"#{ref}$"))
+        expect(page.locator(f'[id="{ref}"]')).to_be_in_viewport()
+        page.mouse.move(195, 300)
+        page.mouse.wheel(0, 2000)
+        expect(page).to_have_url(re.compile("#formulas$"))
 
 
 def test_code_highlighting_is_bundled_and_rendered(site_dir: Path) -> None:
